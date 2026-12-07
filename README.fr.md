@@ -3,12 +3,13 @@
 # LogiLight
 
 **L'éclairage Logitech G, sans G HUB.**
-Un seul `.exe` d'environ 170 Ko pour régler le RGB de ta souris et de ton clavier Logitech G, enregistrer
-tes ambiances en préréglages et les changer depuis la zone de notification.
+Un seul `.exe` d'environ 170 Ko (plus des versions Linux et macOS) pour régler le RGB de ta souris et de ton
+clavier Logitech G, enregistrer tes ambiances en préréglages et les changer depuis la zone de notification.
 
 [English](README.md) · **Français**
 
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)
+![Linux et macOS](https://img.shields.io/badge/Linux%20%C2%B7%20macOS-b%C3%AAta-F5A623)
 ![.NET Framework 4](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4)
 ![Taille](https://img.shields.io/badge/taille-~170%20Ko-00A8FF)
 ![Licence : MIT](https://img.shields.io/badge/licence-MIT-3DDC84)
@@ -45,11 +46,58 @@ pas de service, pas de compte, pas d'installation, pas de droits administrateur.
 
 ## Téléchargement
 
-Récupère `LogiLight.exe` dans la [dernière version](../../releases/latest) et lance-le. C'est tout.
+Dans la [dernière version](../../releases/latest) :
 
-Comme l'exe n'est pas signé, Windows SmartScreen peut afficher « éditeur inconnu » : choisis
+| Système | Fichier | |
+| --- | --- | --- |
+| Windows 10 / 11 | `LogiLight.exe` | ~170 Ko, il suffit de le lancer |
+| Linux (x64) | `LogiLight-linux-x64.tar.gz` | ~38 Mo, autonome |
+| macOS, Apple Silicon | `LogiLight-macos-arm64.zip` | ~40 Mo |
+| macOS, Intel | `LogiLight-macos-x64.zip` | ~42 Mo |
+
+**Windows :** comme l'exe n'est pas signé, SmartScreen peut afficher « éditeur inconnu » : choisis
 **Informations complémentaires → Exécuter quand même**, ou [compile-le toi-même](#compiler) en quelques
 secondes.
+
+**Linux et macOS** demandent une petite installation, voir plus bas. Ces versions sont nouvelles : elles
+sont compilées et leur fenêtre est vérifiée automatiquement sur GitHub, mais elles **n'ont pas encore été
+testées avec de vrais appareils**.
+
+## Linux et macOS
+
+Même fenêtre, mêmes préréglages et ambiances, construite avec [Avalonia](https://avaloniaui.net) sur
+.NET 8 et partageant le code d'éclairage avec la version Windows. Le panneau rapide devient un menu dans
+la zone de notification / la barre des menus : ouvrir la fenêtre, allumer/éteindre, préréglages, quitter.
+
+<img src="docs/cross-fr.png" alt="LogiLight sous Linux et macOS" width="640">
+
+### Linux
+
+```sh
+tar xzf LogiLight-linux-x64.tar.gz && cd LogiLight
+# une seule fois : autoriser ton utilisateur à parler aux appareils Logitech
+sudo cp 70-logilight.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+./LogiLight
+```
+
+Sans la règle udev, les appareils ne peuvent pas être ouverts : la fenêtre affiche alors la commande à
+copier. L'icône a besoin d'un hôte StatusNotifier (KDE, Cinnamon, XFCE… sous GNOME, l'extension
+*AppIndicator*). **Lancer à l'ouverture de session** copie l'appli dans `~/.local/share/LogiLight/` et
+ajoute `~/.config/autostart/logilight.desktop`. Réglages et préréglages : `~/.config/LogiLight/`.
+
+### macOS
+
+1. Décompresse et déplace **LogiLight.app** dans **Applications**.
+2. L'appli n'est pas notarisée. La première fois, lance `xattr -cr /Applications/LogiLight.app` dans le
+   Terminal (ou clic droit sur l'appli → **Ouvrir**).
+3. Si aucun appareil n'apparaît, autorise LogiLight dans **Réglages Système › Confidentialité et sécurité ›
+   Surveillance de l'entrée**, puis rouvre-la.
+
+LogiLight vit dans la barre des menus, sans icône dans le Dock. **Lancer à l'ouverture de session** ajoute
+un LaunchAgent (`~/Library/LaunchAgents/io.github.wonderhunter.logilight.plist`). Réglages et
+préréglages : `~/.config/LogiLight/`. Sur les deux systèmes, `./LogiLight --probe` affiche le diagnostic
+dans le terminal.
 
 ## Appareils pris en charge
 
@@ -115,6 +163,14 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 L'exe est créé dans `dist\`. Pour mettre à jour le catalogue intégré depuis un G HUB installé :
 `python tools/gen_catalog.py`.
 
+Linux et macOS (il faut le SDK .NET 8) :
+
+```sh
+dotnet publish cross/LogiLight.csproj -c Release -r linux-x64     # ou osx-arm64, osx-x64
+```
+
+GitHub Actions compile, empaquette et fait des captures des deux à chaque push (`.github/workflows/cross.yml`).
+
 ## Comment ça marche
 
 - **HID++ 2.0** sur les collections HID constructeur (`FF00`, `FF43`), via l'API HID de Windows en
@@ -135,7 +191,11 @@ src/
   Catalog.cs    catalogue d'appareils Json.cs     petit parseur JSON
   Presets.cs    ambiances intégrées, préréglages, simulation de l'aperçu
   Controls.cs   contrôles sombres dessinés à la main
-  Lang.cs       traductions et drapeaux dessinés
+  Lang.cs       traductions          LangFlags.cs  drapeaux dessinés
+cross/          Linux et macOS (Avalonia, .NET 8), reprend les fichiers partagés de src/
+  App.cs        point d'entrée, instance unique, ouverture de session    TrayMenu.cs  menu de l'icône
+  MainWindow.cs la fenêtre            Ui.cs       thème, icônes, aperçu, palette
+  Hid.cs        HID + transport HID++ via HidSharp (hidraw / IOKit)
 ```
 
 ## Avertissement

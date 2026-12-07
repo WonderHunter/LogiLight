@@ -3,12 +3,13 @@
 # LogiLight
 
 **Logitech G lighting, without G HUB.**
-A single ~170 KB `.exe` to set the RGB lighting of your Logitech G mouse and keyboard, save looks as presets
-and switch them from the notification area.
+A single ~170 KB `.exe` (plus Linux and macOS builds) to set the RGB lighting of your Logitech G mouse and
+keyboard, save looks as presets and switch them from the notification area.
 
 **English** · [Français](README.fr.md)
 
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)
+![Linux and macOS](https://img.shields.io/badge/Linux%20%C2%B7%20macOS-beta-F5A623)
 ![.NET Framework 4](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4)
 ![Size](https://img.shields.io/badge/size-~170%20KB-00A8FF)
 ![License: MIT](https://img.shields.io/badge/license-MIT-3DDC84)
@@ -45,10 +46,55 @@ installer, no admin rights.
 
 ## Download
 
-Grab `LogiLight.exe` from the [latest release](../../releases/latest) and run it. That's it.
+From the [latest release](../../releases/latest):
 
-Windows SmartScreen may warn about an unknown publisher since the exe is not signed: choose
+| Platform | File | |
+| --- | --- | --- |
+| Windows 10 / 11 | `LogiLight.exe` | ~170 KB, just run it |
+| Linux (x64) | `LogiLight-linux-x64.tar.gz` | ~38 MB, self-contained |
+| macOS, Apple Silicon | `LogiLight-macos-arm64.zip` | ~40 MB |
+| macOS, Intel | `LogiLight-macos-x64.zip` | ~42 MB |
+
+**Windows:** SmartScreen may warn about an unknown publisher since the exe is not signed: choose
 **More info → Run anyway**, or [build it yourself](#build-from-source) in a few seconds.
+
+**Linux and macOS** need a one-time setup, see below. These builds are new: they are built and their
+window is checked automatically on GitHub, but they have **not been tested with real devices yet**.
+
+## Linux and macOS
+
+Same window, same presets and looks, built with [Avalonia](https://avaloniaui.net) on .NET 8 and sharing
+the lighting code with the Windows version. The quick panel becomes a tray / menu bar menu: open the
+window, lights on/off, presets, quit.
+
+<img src="docs/cross-en.png" alt="LogiLight on Linux and macOS" width="640">
+
+### Linux
+
+```sh
+tar xzf LogiLight-linux-x64.tar.gz && cd LogiLight
+# once: let your user talk to Logitech devices
+sudo cp 70-logilight.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+./LogiLight
+```
+
+Without the udev rule the devices can't be opened: the window then shows the command to copy. The tray
+icon needs a StatusNotifier host (KDE, Cinnamon, XFCE… on GNOME, the *AppIndicator* extension).
+**Start at login** copies the app to `~/.local/share/LogiLight/` and adds
+`~/.config/autostart/logilight.desktop`. Settings and presets live in `~/.config/LogiLight/`.
+
+### macOS
+
+1. Unzip and move **LogiLight.app** to **Applications**.
+2. The app is not notarized. The first time, run `xattr -cr /Applications/LogiLight.app` in Terminal
+   (or right-click the app → **Open**).
+3. If no device shows up, allow LogiLight in **System Settings › Privacy & Security › Input Monitoring**,
+   then open it again.
+
+LogiLight lives in the menu bar, without a Dock icon. **Start at login** adds a LaunchAgent
+(`~/Library/LaunchAgents/io.github.wonderhunter.logilight.plist`). Settings and presets live in
+`~/.config/LogiLight/`. On both systems, `./LogiLight --probe` prints the diagnostic to the terminal.
 
 ## Supported devices
 
@@ -112,6 +158,14 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 The exe lands in `dist\`. To refresh the embedded device catalogue from an installed G HUB:
 `python tools/gen_catalog.py`.
 
+Linux and macOS (needs the .NET 8 SDK):
+
+```sh
+dotnet publish cross/LogiLight.csproj -c Release -r linux-x64     # or osx-arm64, osx-x64
+```
+
+GitHub Actions builds, packages and screenshots both on every push (`.github/workflows/cross.yml`).
+
 ## How it works
 
 - **HID++ 2.0** over the vendor HID collections (`FF00`, `FF43`), using Windows' own HID API through
@@ -131,7 +185,11 @@ src/
   Catalog.cs    device catalogue      Json.cs     minimal JSON parser
   Presets.cs    built-in looks, user presets, preview simulation
   Controls.cs   owner-drawn dark controls
-  Lang.cs       translations and drawn flags
+  Lang.cs       translations         LangFlags.cs  drawn flags
+cross/          Linux and macOS (Avalonia, .NET 8), reusing the shared files of src/
+  App.cs        entry point, single instance, start at login    TrayMenu.cs  tray / menu bar menu
+  MainWindow.cs the window            Ui.cs       theme, icons, preview, palette
+  Hid.cs        HID + HID++ transport through HidSharp (hidraw / IOKit)
 ```
 
 ## Disclaimer

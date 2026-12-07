@@ -22,6 +22,8 @@ namespace LogiLight
         public static bool Ready { get { return Body != null; } }
         static string iconFamily;
 
+        public static Color Of(Tone t) { return t == Tone.Ok ? Ok : t == Tone.Warn ? Warn : t == Tone.Error ? Danger : Sub; }
+
         public static Color C(int rgb) { return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255); }
         public static int S(float v) { return (int)Math.Round(v * K); }
 

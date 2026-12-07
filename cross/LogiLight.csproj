@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Linux and macOS build. Shares the lighting core with the Windows app (../src); UI in Avalonia, HID through HidSharp. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>LogiLight</AssemblyName>
+    <RootNamespace>LogiLight</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <NoWarn>CS8632;CS0618;CA1416</NoWarn>
+    <Version>1.2.0</Version>
+    <Product>LogiLight</Product>
+    <Description>Logitech G lighting without G HUB</Description>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../src/Lighting.cs;../src/Presets.cs;../src/Catalog.cs;../src/Json.cs;../src/Lang.cs;../src/Engine.cs;../src/Probe.cs" Link="Core/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../src/catalog.tsv" LogicalName="catalog.tsv" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+    <PackageReference Include="HidSharp" Version="2.1.0" />
+  </ItemGroup>
+</Project>

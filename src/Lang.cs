@@ -1,14 +1,12 @@
 // Interface languages: strings, saved choice (%APPDATA%\LogiLight\ui.ini) and vector flags.
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 
 namespace LogiLight
 {
-    static class L
+    static partial class L
     {
         public static readonly string[] Codes = { "fr", "en", "es", "de", "it", "pt" };
         public static readonly string[] Names = { "Français", "English", "Español", "Deutsch", "Italiano", "Português" };
@@ -172,77 +170,22 @@ namespace LogiLight
             { "tray.off",       new[] { "Éteint", "Off", "Apagado", "Aus", "Spento", "Desligado" } },
             { "tray.mine",      new[] { "MES PRÉRÉGLAGES", "MY PRESETS", "MIS PREAJUSTES", "MEINE VOREINSTELLUNGEN", "I MIEI PRESET", "AS MINHAS PREDEFINIÇÕES" } },
             { "tray.looks",     new[] { "AMBIANCES", "LOOKS", "AMBIENTES", "STIMMUNGEN", "ATMOSFERE", "AMBIENTES" } },
+            { "menu.mine",      new[] { "Mes préréglages", "My presets", "Mis preajustes", "Meine Voreinstellungen", "I miei preset", "As minhas predefinições" } },
+            { "menu.looks",     new[] { "Ambiances", "Looks", "Ambientes", "Stimmungen", "Atmosfere", "Ambientes" } },
             { "tray.noPresets", new[] { "Aucun préréglage enregistré pour l'instant.", "No saved presets yet.", "Aún no hay preajustes guardados.", "Noch keine gespeicherten Voreinstellungen.", "Nessun preset salvato per ora.", "Ainda não há predefinições guardadas." } },
             { "tray.noDevices", new[] { "Aucun appareil détecté", "No device found", "Ningún dispositivo detectado", "Kein Gerät gefunden", "Nessun dispositivo rilevato", "Nenhum dispositivo detetado" } },
             { "tray.still",     new[] { "LogiLight reste dans la zone de notification. Clic droit sur l'icône pour quitter.", "LogiLight keeps running in the notification area. Right-click the icon to quit.", "LogiLight sigue en el área de notificación. Clic derecho en el icono para salir.", "LogiLight läuft im Infobereich weiter. Rechtsklick auf das Symbol zum Beenden.", "LogiLight resta nell'area di notifica. Clic destro sull'icona per uscire.", "O LogiLight continua na área de notificação. Clique direito no ícone para sair." } },
             { "tray.current",   new[] { "Réglage actuel", "Current setup", "Configuración actual", "Aktuelle Einstellung", "Configurazione attuale", "Configuração atual" } },
+            { "login",           new[] { "Lancer à l'ouverture de session", "Start at login", "Iniciar al abrir sesión", "Beim Anmelden starten", "Avvia all'accesso", "Iniciar ao entrar na sessão" } },
+            { "login.on",        new[] { "LogiLight démarrera à l'ouverture de session et appliquera ton éclairage.", "LogiLight will start at login and apply your lighting.", "LogiLight se iniciará al abrir sesión y aplicará tu iluminación.", "LogiLight startet bei der Anmeldung und wendet deine Beleuchtung an.", "LogiLight si avvierà all'accesso e applicherà la tua illuminazione.", "O LogiLight vai iniciar ao entrar na sessão e aplicar a tua iluminação." } },
+            { "login.move",      new[] { "Déplace d'abord LogiLight dans le dossier Applications.", "Move LogiLight to the Applications folder first.", "Mueve primero LogiLight a la carpeta Aplicaciones.", "Verschiebe LogiLight zuerst in den Ordner Programme.", "Sposta prima LogiLight nella cartella Applicazioni.", "Move primeiro o LogiLight para a pasta Aplicações." } },
+            { "perm.title",      new[] { "Accès aux appareils refusé", "Device access denied", "Acceso a los dispositivos denegado", "Gerätezugriff verweigert", "Accesso ai dispositivi negato", "Acesso aos dispositivos negado" } },
+            { "perm.linux",      new[] { "Linux réserve les périphériques HID à root. Installe une règle udev une fois (commande copiée ci-dessous), puis débranche et rebranche tes appareils.", "Linux restricts HID devices to root. Install a udev rule once (command below), then unplug and replug your devices.", "Linux reserva los dispositivos HID a root. Instala una regla udev una vez (comando abajo) y vuelve a conectar tus dispositivos.", "Linux erlaubt HID-Geräte nur für root. Installiere einmalig eine udev-Regel (Befehl unten) und stecke deine Geräte neu ein.", "Linux riserva i dispositivi HID a root. Installa una regola udev una volta (comando qui sotto), poi ricollega i dispositivi.", "O Linux reserva os dispositivos HID ao root. Instala uma regra udev uma vez (comando abaixo) e volta a ligar os dispositivos." } },
+            { "perm.mac",        new[] { "Autorise LogiLight dans Réglages Système › Confidentialité et sécurité › Surveillance de l'entrée, puis relance-le.", "Allow LogiLight in System Settings › Privacy & Security › Input Monitoring, then restart it.", "Permite LogiLight en Ajustes del Sistema › Privacidad y seguridad › Monitorización de entrada y reinícialo.", "Erlaube LogiLight unter Systemeinstellungen › Datenschutz & Sicherheit › Eingabeüberwachung und starte es neu.", "Consenti LogiLight in Impostazioni di Sistema › Privacy e sicurezza › Monitoraggio input, poi riavvialo.", "Permite o LogiLight em Definições do Sistema › Privacidade e segurança › Monitorização de entrada e reinicia-o." } },
+            { "perm.copy",       new[] { "Copier la commande", "Copy command", "Copiar comando", "Befehl kopieren", "Copia comando", "Copiar comando" } },
+            { "perm.copied",     new[] { "Commande copiée. Colle-la dans un terminal.", "Command copied. Paste it into a terminal.", "Comando copiado. Pégalo en una terminal.", "Befehl kopiert. Füge ihn in ein Terminal ein.", "Comando copiato. Incollalo in un terminale.", "Comando copiado. Cola-o num terminal." } },
+            { "hex",             new[] { "Hex", "Hex", "Hex", "Hex", "Hex", "Hex" } },
             { "t.",             new[] { "Périphérique", "Device", "Dispositivo", "Gerät", "Dispositivo", "Dispositivo" } },
         };
-
-        // ------------------------------------------------------------ flags (drawn, since Windows has no flag emoji)
-
-        public static void DrawFlag(Graphics g, RectangleF r, string code)
-        {
-            var state = g.Save();
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var clip = Theme.Round(r, Math.Max(1.5f, r.Height * 0.18f)))
-            {
-                g.SetClip(clip);
-                Func<int, Brush> B = rgb => new SolidBrush(Theme.C(rgb));
-                switch (code)
-                {
-                    case "fr": V(g, r, B, 0x0055A4, 0xFFFFFF, 0xEF4135); break;
-                    case "it": V(g, r, B, 0x009246, 0xFFFFFF, 0xCE2B37); break;
-                    case "de": H(g, r, B, new[] { 0x000000, 0xDD0000, 0xFFCE00 }, new[] { 1f, 1f, 1f }); break;
-                    case "es": H(g, r, B, new[] { 0xAA151B, 0xF1BF00, 0xAA151B }, new[] { 1f, 2f, 1f }); break;
-                    case "pt":
-                        using (var b = B(0x006600)) g.FillRectangle(b, r.X, r.Y, r.Width * 0.4f, r.Height);
-                        using (var b = B(0xFF0000)) g.FillRectangle(b, r.X + r.Width * 0.4f, r.Y, r.Width * 0.6f, r.Height);
-                        float d = r.Height * 0.5f;
-                        using (var b = B(0xFFCC00)) g.FillEllipse(b, r.X + r.Width * 0.4f - d / 2, r.Y + (r.Height - d) / 2, d, d);
-                        break;
-                    case "en":
-                        using (var b = B(0x012169)) g.FillRectangle(b, r);
-                        float k = r.Height / 30f;
-                        using (var p = new Pen(Color.White, 6 * k)) { g.DrawLine(p, r.Left, r.Top, r.Right, r.Bottom); g.DrawLine(p, r.Left, r.Bottom, r.Right, r.Top); }
-                        using (var p = new Pen(Theme.C(0xC8102E), 2 * k)) { g.DrawLine(p, r.Left, r.Top, r.Right, r.Bottom); g.DrawLine(p, r.Left, r.Bottom, r.Right, r.Top); }
-                        using (var b = new SolidBrush(Color.White))
-                        { g.FillRectangle(b, r.X + r.Width / 2 - 5 * k, r.Y, 10 * k, r.Height); g.FillRectangle(b, r.X, r.Y + r.Height / 2 - 5 * k, r.Width, 10 * k); }
-                        using (var b = B(0xC8102E))
-                        { g.FillRectangle(b, r.X + r.Width / 2 - 3 * k, r.Y, 6 * k, r.Height); g.FillRectangle(b, r.X, r.Y + r.Height / 2 - 3 * k, r.Width, 6 * k); }
-                        break;
-                }
-                g.ResetClip();
-                using (var p = new Pen(Color.FromArgb(70, 255, 255, 255))) g.DrawPath(p, clip);
-            }
-            g.Restore(state);
-        }
-
-        static void V(Graphics g, RectangleF r, Func<int, Brush> B, int a, int b2, int c)
-        {
-            float w = r.Width / 3;
-            using (var x = B(a)) g.FillRectangle(x, r.X, r.Y, w + 0.5f, r.Height);
-            using (var x = B(b2)) g.FillRectangle(x, r.X + w, r.Y, w + 0.5f, r.Height);
-            using (var x = B(c)) g.FillRectangle(x, r.X + 2 * w, r.Y, w, r.Height);
-        }
-
-        static void H(Graphics g, RectangleF r, Func<int, Brush> B, int[] cols, float[] weights)
-        {
-            float total = 0; foreach (var w in weights) total += w;
-            float y = r.Y;
-            for (int i = 0; i < cols.Length; i++)
-            {
-                float h = r.Height * weights[i] / total;
-                using (var x = B(cols[i])) g.FillRectangle(x, r.X, y, r.Width, h + 0.5f);
-                y += h;
-            }
-        }
-
-        public static Bitmap FlagBitmap(string code, int w, int h)
-        {
-            var bmp = new Bitmap(w, h);
-            using (var g = Graphics.FromImage(bmp)) DrawFlag(g, new RectangleF(1, 1, w - 2, h - 2), code);
-            return bmp;
-        }
     }
 }

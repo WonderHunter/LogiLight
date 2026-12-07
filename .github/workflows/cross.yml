@@ -1,0 +1,101 @@
+name: Linux & macOS
+
+on:
+  push:
+    branches: [main, cross-platform]
+    paths: ['cross/**', 'src/**', '.github/workflows/cross.yml']
+  workflow_dispatch:
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build
+        run: dotnet publish cross/LogiLight.csproj -c Release -r linux-x64 -o out
+
+      - name: Probe (no Logitech device on the runner)
+        run: ./out/LogiLight --probe || true
+
+      - name: Screenshots and icon
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
+          mkdir -p shots
+          for l in en fr; do
+            xvfb-run -a -s "-screen 0 1920x1600x24" ./out/LogiLight --screenshot "shots/linux-$l.png" $l
+          done
+          xvfb-run -a ./out/LogiLight --icon logilight.png 256
+
+      - name: Package
+        run: |
+          mkdir -p pkg/LogiLight
+          cp out/LogiLight cross/linux/70-logilight.rules logilight.png pkg/LogiLight/
+          chmod 755 pkg/LogiLight/LogiLight
+          tar -C pkg -czf LogiLight-linux-x64.tar.gz LogiLight
+          ls -la pkg/LogiLight LogiLight-linux-x64.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LogiLight-linux-x64
+          path: LogiLight-linux-x64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-linux
+          path: shots/
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build
+        run: |
+          for rid in osx-arm64 osx-x64; do
+            dotnet publish cross/LogiLight.csproj -c Release -r $rid -p:IncludeNativeLibrariesForSelfExtract=false -o out/$rid
+          done
+
+      - name: Icon
+        run: |
+          ./out/osx-arm64/LogiLight --icon icon.png 1024
+          mkdir LogiLight.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s icon.png --out LogiLight.iconset/icon_${s}x${s}.png > /dev/null
+            sips -z $((s*2)) $((s*2)) icon.png --out LogiLight.iconset/icon_${s}x${s}@2x.png > /dev/null
+          done
+          iconutil -c icns LogiLight.iconset -o LogiLight.icns
+
+      - name: Bundle and sign (ad-hoc)
+        run: |
+          chmod +x cross/macos/bundle.sh
+          cross/macos/bundle.sh out/osx-arm64 LogiLight.icns 1.2 LogiLight-macos-arm64.zip
+          cross/macos/bundle.sh out/osx-x64 LogiLight.icns 1.2 LogiLight-macos-x64.zip
+          ls -la *.zip
+
+      - name: Screenshots
+        run: |
+          mkdir -p shots app
+          ditto -x -k LogiLight-macos-arm64.zip app
+          ./app/LogiLight.app/Contents/MacOS/LogiLight --probe || true
+          for l in en fr; do
+            ./app/LogiLight.app/Contents/MacOS/LogiLight --screenshot "$PWD/shots/macos-$l.png" $l
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LogiLight-macos
+          path: LogiLight-macos-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-macos
+          path: shots/

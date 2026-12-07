@@ -2,13 +2,15 @@
 // Lives on the UI thread; device I/O runs on the thread pool under one lock.
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading;
 
 namespace LogiLight
 {
+    /// <summary>How a status message should look: neutral, success, warning or error.</summary>
+    enum Tone { Info, Ok, Warn, Error }
+
     class Engine
     {
         public static Engine I;
@@ -16,7 +18,7 @@ namespace LogiLight
         readonly SynchronizationContext ui;
         readonly object applyLock = new object();
         readonly HashSet<LedDevice> dirty = new HashSet<LedDevice>();
-        readonly System.Windows.Forms.Timer debounce = new System.Windows.Forms.Timer { Interval = 120 };
+        readonly Timer debounce;                  // fires on a pool thread, then posts Flush to the UI thread
         static readonly string LastOnFile = Path.Combine(Settings.Dir, "last-on.ini");
 
         public List<LedDevice> Devices = new List<LedDevice>();
@@ -34,7 +36,7 @@ namespace LogiLight
         /// <summary>The preset list or the active preset changed.</summary>
         public event Action PresetsChanged;
         /// <summary>A message for the status line.</summary>
-        public event Action<string, Color> Message;
+        public event Action<string, Tone> Message;
 
         public Engine()
         {
@@ -42,7 +44,7 @@ namespace LogiLight
             Settings_ = Settings.Load();
             try { User = Presets.LoadUser(); } catch (Exception) { User = new List<Preset>(); }
             BuiltIns = Presets.BuiltIns();
-            debounce.Tick += (s, e) => Flush();
+            debounce = new Timer(_ => ui.Post(__ => Flush(), null), null, Timeout.Infinite, Timeout.Infinite);
         }
 
         public IEnumerable<LedDevice> Lit { get { return Devices.Where(d => d.Controllable); } }
@@ -50,7 +52,7 @@ namespace LogiLight
         public void ReloadBuiltIns() { BuiltIns = Presets.BuiltIns(); Raise(PresetsChanged); }
 
         void Raise(Action a) { if (a != null) a(); }
-        void Say(string text, Color c) { var m = Message; if (m != null) m(text, c); }
+        void Say(string text, Tone t) { var m = Message; if (m != null) m(text, t); }
 
         // ---------------------------------------------------------------- discovery
 
@@ -91,7 +93,7 @@ namespace LogiLight
                     Devices = found;
                     foreach (var d in Lit) SettingFor(d);
                     Raise(DevicesChanged);
-                    if (error != null) Say(L.F("scan.err", error), Theme.Danger);
+                    if (error != null) Say(L.F("scan.err", error), Tone.Error);
                     if (rediscover) { rediscover = false; Discover(true); }
                 }, null);
             });
@@ -120,16 +122,16 @@ namespace LogiLight
         {
             if (ActivePreset != null) { ActivePreset = null; Raise(PresetsChanged); }
             dirty.Add(d);
-            debounce.Stop(); debounce.Start();
+            debounce.Change(120, Timeout.Infinite);
         }
 
         public void Flush()
         {
-            debounce.Stop();
+            debounce.Change(Timeout.Infinite, Timeout.Infinite);
             if (dirty.Count == 0) return;
             var jobs = dirty.Select(d => Tuple.Create(d, SettingFor(d).Clone())).ToList();
             dirty.Clear();
-            try { Settings.Save(Settings_); } catch (Exception ex) { Say(L.F("saveErr", ex.Message), Theme.Danger); }
+            try { Settings.Save(Settings_); } catch (Exception ex) { Say(L.F("saveErr", ex.Message), Tone.Error); }
             Interlocked.Increment(ref inFlight);
             ThreadPool.QueueUserWorkItem(_ =>
             {
@@ -141,7 +143,7 @@ namespace LogiLight
                         try { j.Item1.Apply(j.Item2); }
                         catch (Exception) { failed.Add(j.Item1.Name); }
                     }
-                    if (failed.Count > 0) ui.Post(__ => Say(L.F("applyFail", string.Join(", ", failed)), Theme.Danger), null);
+                    if (failed.Count > 0) ui.Post(__ => Say(L.F("applyFail", string.Join(", ", failed)), Tone.Error), null);
                 } }
                 finally { Interlocked.Decrement(ref inFlight); }
             });
@@ -176,10 +178,10 @@ namespace LogiLight
             return n;
         }
 
-        public string ApplyPresetMessage(Preset p, out Color color)
+        public string ApplyPresetMessage(Preset p, out Tone tone)
         {
             int n = ApplyPreset(p);
-            color = n == 0 ? Theme.Warn : Theme.Ok;
+            tone = n == 0 ? Tone.Warn : Tone.Ok;
             return n == 0 ? L.F("p.none", p.Name) : L.F("p.applied", p.Name);
         }
 
@@ -215,7 +217,7 @@ namespace LogiLight
 
         void SaveUser()
         {
-            try { Presets.SaveUser(User); } catch (Exception ex) { Say(L.F("p.saveErr", ex.Message), Theme.Danger); }
+            try { Presets.SaveUser(User); } catch (Exception ex) { Say(L.F("p.saveErr", ex.Message), Tone.Error); }
         }
 
         // ---------------------------------------------------------------- on / off

@@ -65,7 +65,7 @@ namespace LogiLight
             Action devices = () => Later(() => { BuildDevices(); DefaultStatus(); });
             Action replaced = () => Later(BuildDevices);
             Action presets = () => Later(BuildPresets);
-            Action<string, Color> message = Status;
+            Action<string, Tone> message = (t, tone) => Status(t, Theme.Of(tone));
             E.DevicesChanged += devices; E.SettingsReplaced += replaced; E.PresetsChanged += presets; E.Message += message;
             FormClosed += (s, e) =>
             {
@@ -122,8 +122,8 @@ namespace LogiLight
             one.Location = new Point(refresh.Left - one.Width - S(4), y);
             one.Click += (s, e) => ColorPopup.Show(one, Theme.Accent, c =>
             {
-                Color col; string msg = E.ApplyPresetMessage(Presets.Solid(L.T("single"), c.ToArgb() & 0xFFFFFF), out col);
-                Status(msg, col);
+                Tone tone; string msg = E.ApplyPresetMessage(Presets.Solid(L.T("single"), c.ToArgb() & 0xFFFFFF), out tone);
+                Status(msg, Theme.Of(tone));
             });
             var lang = new LangButton();
             lang.Location = new Point(one.Left - lang.Width - S(4), y);
@@ -223,8 +223,8 @@ namespace LogiLight
 
         void Apply(Preset p)
         {
-            Color c; string msg = E.ApplyPresetMessage(p, out c);
-            Status(msg, c);
+            Tone tone; string msg = E.ApplyPresetMessage(p, out tone);
+            Status(msg, Theme.Of(tone));
         }
 
         void PresetMenu(Preset p, Control chip, Point at)
