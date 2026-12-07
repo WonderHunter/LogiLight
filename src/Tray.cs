@@ -314,24 +314,55 @@ namespace LogiLight
 
         Control PowerRow(int inner)
         {
-            bool on = !E.IsOff;
-            var lit = E.Lit.Any();
-            var row = new Panel { Size = new Size(inner, S(56)), BackColor = Theme.Surface, Margin = Padding.Empty };
-            row.Paint += (s, e) =>
+            var card = new PowerCard(L.T("tray.lights"), L.T("tray.on"), L.T("tray.off"), !E.IsOff, E.Lit.Any(), inner);
+            card.Toggled += on => { if (on) E.TurnOn(); else E.TurnOff(); };
+            return card;
+        }
+    }
+
+    /// <summary>The panel's "Lighting on/off" card, drawn as one control (no stacked children, no seams).</summary>
+    class PowerCard : Ctl
+    {
+        readonly string title, onText, offText;
+        readonly bool usable;
+        bool on;
+        public event Action<bool> Toggled;
+
+        public PowerCard(string title, string onText, string offText, bool on, bool usable, int width)
+        {
+            this.title = title; this.onText = onText; this.offText = offText; this.on = on; this.usable = usable;
+            Size = new Size(width, Theme.S(56));
+            Cursor = usable ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            if (!usable) return;
+            on = !on; Invalidate();
+            if (Toggled != null) Toggled(on);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Prep(e);
+            using (var path = Theme.Round(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Theme.S(10)))
+            using (var b = new SolidBrush(Hot && usable ? Theme.Hover : Theme.Surface2)) g.FillPath(b, path);
+            bool lit = on && usable;
+            using (var f = Theme.Icon(13f)) Theme.Text_(g, "", f, lit ? Theme.Accent : Theme.Faint, new Rectangle(Theme.S(4), 0, Theme.S(40), Height), TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            Theme.Text_(g, title, Theme.Semi, Theme.Text, new Rectangle(Theme.S(48), Theme.S(9), Width - Theme.S(110), Theme.S(20)), TextFormatFlags.Top);
+            Theme.Text_(g, on ? onText : offText, Theme.Small, Theme.Sub, new Rectangle(Theme.S(48), Theme.S(30), Width - Theme.S(110), Theme.S(18)), TextFormatFlags.Top);
+
+            float w = Theme.S(40), h = Theme.S(22), x = Width - w - Theme.S(14), y = (Height - h) / 2f;
+            var track = new RectangleF(x, y, w, h);
+            using (var path = Theme.Round(track, h / 2))
             {
-                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var path = Theme.Round(new RectangleF(0.5f, 0.5f, row.Width - 1.5f, row.Height - 1.5f), S(10)))
-                using (var b = new SolidBrush(Theme.Surface2)) e.Graphics.FillPath(b, path);
-            };
-            row.Controls.Add(new Label { Text = "", Font = Theme.IconShared(13f), ForeColor = on && lit ? Theme.Accent : Theme.Faint, BackColor = Theme.Surface2, AutoSize = false, Size = new Size(S(40), S(56)), TextAlign = ContentAlignment.MiddleCenter, Location = new Point(S(4), 0) });
-            row.Controls.Add(new Label { Text = L.T("tray.lights"), Font = Theme.Semi, ForeColor = Theme.Text, BackColor = Theme.Surface2, AutoSize = true, Location = new Point(S(48), S(10)) });
-            row.Controls.Add(new Label { Text = on ? L.T("tray.on") : L.T("tray.off"), Font = Theme.Small, ForeColor = Theme.Sub, BackColor = Theme.Surface2, AutoSize = true, Location = new Point(S(48), S(30)) });
-            var t = new Toggle("", on) { Enabled = lit };
-            t.BackColor = Theme.Surface2;
-            t.Location = new Point(inner - t.Width - S(4), (S(56) - t.Height) / 2);
-            t.CheckedChanged += (s, e) => { if (t.Checked) E.TurnOn(); else E.TurnOff(); };
-            row.Controls.Add(t);
-            return row;
+                using (var b = new SolidBrush(lit ? Theme.Accent : Theme.Surface)) g.FillPath(b, path);
+                if (!lit) using (var p = new Pen(Theme.Faint)) g.DrawPath(p, path);
+            }
+            float k = h - Theme.S(8);
+            float kx = on ? track.Right - k - Theme.S(4) : track.X + Theme.S(4);
+            using (var b = new SolidBrush(lit ? Color.White : Theme.Sub)) g.FillEllipse(b, kx, y + Theme.S(4), k, k);
         }
     }
 }
