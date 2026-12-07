@@ -228,13 +228,20 @@ namespace LogiLight
             return new Label { Text = text, AutoSize = true, Font = Theme.Caps, ForeColor = Theme.Faint, Margin = new Padding(S(4), top, 0, S(6)) };
         }
 
+        /// <summary>Builds the panel; if it has to scroll, builds it again narrower so the vertical scrollbar fits (no horizontal one).</summary>
         void Build()
+        {
+            if (!Build(false)) return;
+            Build(true);
+        }
+
+        bool Build(bool narrow)
         {
             SuspendLayout();
             previews.Clear();
             foreach (Control c in Controls.Cast<Control>().ToList()) c.Dispose();
             Controls.Clear();
-            int inner = W - 2 * Pad;
+            int inner = W - 2 * Pad - (narrow ? SystemInformation.VerticalScrollBarWidth : 0);
 
             // header
             var head = new Panel { Dock = DockStyle.Top, Height = S(54), BackColor = Theme.Surface };
@@ -247,7 +254,7 @@ namespace LogiLight
 
             // footer
             var foot = new Panel { Dock = DockStyle.Bottom, Height = S(66), BackColor = Theme.Surface };
-            var open = new AccentButton(L.T("tray.open"), inner) { Location = new Point(Pad, S(12)) };
+            var open = new AccentButton(L.T("tray.open"), W - 2 * Pad) { Location = new Point(Pad, S(12)) };
             open.Click += (s, e) => { Hide(); TrayContext.Current.ShowMain(); };
             foot.Controls.Add(open);
 
@@ -299,8 +306,10 @@ namespace LogiLight
 
             Controls.Add(scroll); Controls.Add(foot); Controls.Add(head);
             int content = col.PreferredSize.Height + S(6);
-            ClientSize = new Size(W, Math.Min(S(470), head.Height + foot.Height + content));
+            int max = S(470);
+            ClientSize = new Size(W, Math.Min(max, head.Height + foot.Height + content));
             ResumeLayout();
+            return head.Height + foot.Height + content > max;
         }
 
         Control PowerRow(int inner)
