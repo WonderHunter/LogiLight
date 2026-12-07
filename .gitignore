@@ -1,0 +1,5 @@
+dist/
+src/app.ico
+*.exe
+*.pdb
+__pycache__/
