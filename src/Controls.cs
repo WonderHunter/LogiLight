@@ -173,8 +173,19 @@ namespace LogiLight
         public DarkRenderer() : base(new DarkColors()) { RoundedEdges = false; }
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = !e.Item.Enabled ? Theme.Faint : e.Item.Tag as string == "danger" ? Theme.Danger : Theme.Text;
-            base.OnRenderItemText(e);
+            var color = !e.Item.Enabled ? Theme.Faint : e.Item.Tag as string == "danger" ? Theme.Danger : Theme.Text;
+            if (!(e.Item is ToolStripMenuItem)) { e.TextColor = color; base.OnRenderItemText(e); return; }
+            // centred on the whole item height, so it lines up with the image (flag, colour pill)
+            var r = new Rectangle(e.TextRectangle.X, 0, e.Item.Width - e.TextRectangle.X, e.Item.Height);
+            TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, r, color,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+        }
+        protected override void OnRenderItemImage(ToolStripItemImageRenderEventArgs e)
+        {
+            if (e.Image == null) return;
+            var ir = e.ImageRectangle;
+            int y = (e.Item.Height - ir.Height) / 2;
+            e.Graphics.DrawImage(e.Image, new Rectangle(ir.X, y, ir.Width, ir.Height));
         }
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
         {
