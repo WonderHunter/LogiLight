@@ -211,22 +211,15 @@ cross/          Linux et macOS (Avalonia, .NET 8), reprend les fichiers partagé
   Hid.cs        HID + transport HID++ via HidSharp (hidraw / IOKit)
 ```
 
-## Politique de signature (Code signing policy)
+## Compilation et confidentialité
 
-Signature de code gratuite fournie par [SignPath.io](https://about.signpath.io), certificat de
-[SignPath Foundation](https://signpath.org).
-
-- Seul l'exe Windows d'une version est signé (`LogiLight.exe`). Il est compilé à partir de ce dépôt par
-  GitHub Actions ([`windows.yml`](.github/workflows/windows.yml)), jamais sur une machine personnelle.
-- Contributeurs et relecteurs : [WonderHunter](https://github.com/WonderHunter)
-- Approbateurs : [WonderHunter](https://github.com/WonderHunter). Chaque demande de signature est
-  approuvée à la main.
-- La signature est en cours de mise en place : en attendant, les versions ne sont pas signées et leur
-  SHA-256 est indiqué dans les notes de version.
-
-**Confidentialité :** ce programme ne transmet aucune information à d'autres systèmes en réseau. Il
-parle seulement à tes appareils Logitech, en USB ou via le récepteur sans fil, et garde ses réglages et
-préréglages sur ton ordinateur.
+- L'exe Windows de chaque version est compilé à partir de ce dépôt par GitHub Actions
+  ([`windows.yml`](.github/workflows/windows.yml)), comme les paquets Linux et macOS. Le SHA-256 de
+  chaque fichier est indiqué dans les notes de version.
+- L'exe n'est pas signé : c'est pour ça que SmartScreen ou certains antivirus peuvent afficher une
+  alerte (voir [Téléchargement](#téléchargement)).
+- **Confidentialité :** LogiLight n'envoie rien sur le réseau. Il parle seulement à tes appareils
+  Logitech, en USB ou via le récepteur sans fil, et garde ses réglages et préréglages sur ton ordinateur.
 
 ## Avertissement
 
