@@ -59,6 +59,18 @@ Dans la [dernière version](../../releases/latest) :
 **Informations complémentaires → Exécuter quand même**, ou [compile-le toi-même](#compiler) en quelques
 secondes.
 
+**Alerte antivirus ?** Certains antivirus à détection par apprentissage automatique (Malwarebytes
+indique par exemple `MachineLearning/Anomalous`) peuvent signaler `LogiLight.exe`. C'est un faux
+positif : l'appli parle directement aux périphériques HID, peut se lancer avec Windows et se range dans
+la zone de notification, comme le ferait un logiciel espion, et elle n'est pas signée, donc elle n'a
+encore aucune réputation. Tout le code source est ici, et tu peux vérifier que ton fichier est bien
+celui de la version : son SHA-256 est indiqué dans les [notes de version](../../releases/latest) et à
+côté de chaque fichier sur la page de la version.
+
+```powershell
+Get-FileHash .\LogiLight.exe -Algorithm SHA256
+```
+
 **Linux et macOS** demandent une petite installation, voir plus bas. Ces versions sont nouvelles : elles
 sont compilées et leur fenêtre est vérifiée automatiquement sur GitHub, mais elles **n'ont pas encore été
 testées avec de vrais appareils**.

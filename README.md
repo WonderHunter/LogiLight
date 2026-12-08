@@ -58,6 +58,17 @@ From the [latest release](../../releases/latest):
 **Windows:** SmartScreen may warn about an unknown publisher since the exe is not signed: choose
 **More info → Run anyway**, or [build it yourself](#build-from-source) in a few seconds.
 
+**Antivirus warning?** Some antivirus tools with machine-learning detection (Malwarebytes reports
+`MachineLearning/Anomalous`, for example) may flag `LogiLight.exe`. It is a false positive: the app
+talks directly to HID devices, can start with Windows and hides in the tray, which is also what spyware
+does, and it is not code-signed, so it has no reputation yet. The full source is here, and you can check
+that your file is the one built for the release: its SHA-256 is listed in the
+[release notes](../../releases/latest) and next to each file on the release page.
+
+```powershell
+Get-FileHash .\LogiLight.exe -Algorithm SHA256
+```
+
 **Linux and macOS** need a one-time setup, see below. These builds are new: they are built and their
 window is checked automatically on GitHub, but they have **not been tested with real devices yet**.
 
